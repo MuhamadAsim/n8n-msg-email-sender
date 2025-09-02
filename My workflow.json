@@ -1,0 +1,169 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "68839d2d-650b-4557-b00b-5a5b6947b958",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "29f06ee2-a513-4491-8187-18faa459a65f",
+      "name": "Webhook",
+      "webhookId": "68839d2d-650b-4557-b00b-5a5b6947b958"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": " Bearer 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"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-4o-mini\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Extract the user's email, phone number, and task. Respond ONLY in JSON with keys: email, phone_number, message_content. No extra text.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{$json.body.message}}\"\n    }\n  ],\n  \"temperature\": 0\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "5b9a7e1b-7482-4725-b9fa-486ee19f19d3",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = [];\n\nfor (const item of items) {\n  let aiContent = item.json.choices[0].message.content;\n  let parsed;\n\n  try {\n    parsed = JSON.parse(aiContent); // Try to parse JSON\n  } catch (error) {\n    // If not valid JSON, wrap it in an object\n    parsed = {\n      email: null,\n      phone_number: null,\n      message_content: aiContent\n    };\n  }\n\n  results.push({\n    json: {\n      email: parsed.email || null,\n      phone: parsed.phone_number || null,\n      message: parsed.message_content || null\n    }\n  });\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "e180936f-b21b-42bd-b7bf-d0e8c1daf56f",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "resource": "mail",
+        "fromEmail": "auditaltas@gmail.com",
+        "fromName": "Personal",
+        "toEmail": "={{ $json[\"email\"] }}",
+        "subject": "Assalamualikum brother",
+        "contentValue": "={{ $json[\"message\"] }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.sendGrid",
+      "typeVersion": 1,
+      "position": [
+        656,
+        -160
+      ],
+      "id": "032e649c-dd80-4483-b67f-02b69f297b2e",
+      "name": "Send an email",
+      "credentials": {
+        "sendGridApi": {
+          "id": "4tfAUOcg05rkIynj",
+          "name": "SendGrid account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "from": "+1 231 835 8637",
+        "to": "+92 307 7671282",
+        "message": "={{ $json[\"message\"] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        656,
+        80
+      ],
+      "id": "6af9f297-2039-4a3b-bffe-8571d76ae214",
+      "name": "Send an SMS/MMS/WhatsApp message",
+      "credentials": {
+        "twilioApi": {
+          "id": "tBeKSBzWEXfARU1L",
+          "name": "Twilio account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Send an SMS/MMS/WhatsApp message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send an email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an email": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f25f8d68-6674-48ae-b552-e6218daa7164",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d3b8a1c59b0cc553a80e3c74bd89dabcc15a6a2cce7073ec48f681891bc5de3e"
+  },
+  "id": "N0zZCIEhWndv6ydo",
+  "tags": []
+}
